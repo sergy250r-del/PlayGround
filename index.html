@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06071c">
+  <meta name="description" content="Тёплые огоньки — маленькое свидание под звёздами. Проведи бумажный кораблик по ночному озеру, собери звёзды и зажги сердце-созвездие.">
+  <meta property="og:title" content="Тёплые огоньки — для тебя">
+  <meta property="og:description" content="Маленькая игра-признание под ночным небом.">
+  <title>Тёплые огоньки — свидание под звёздами</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25'%3E%3Cstop offset='0' stop-color='%23fff0c9'/%3E%3Cstop offset='.55' stop-color='%23ff9e9d'/%3E%3Cstop offset='1' stop-color='%23c14f7c'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%2310092b'/%3E%3Cpath d='M32 50C15 38 12 27 19 21c5-4 11-2 13 4 2-6 8-8 13-4 7 6 4 17-13 29Z' fill='url(%23g)'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/cormorant-normal-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/cormorant-italic-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app" data-screen="menu">
+    <canvas id="scene" aria-label="Ночное озеро под звёздным небом. Бумажный кораблик с тёплым огоньком плывёт по воде."></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <!-- Верхние кнопки -->
+    <div class="corner-actions">
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="Выключить звук" aria-pressed="true">
+        <svg class="ico ico-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.6v4.8h3.2l4.6 3.9V5.7L7.2 9.6H4Z"/>
+          <path d="M15.2 9.2a4 4 0 0 1 0 5.6"/>
+          <path d="M18 6.4a8 8 0 0 1 0 11.2"/>
+        </svg>
+        <svg class="ico ico-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.6v4.8h3.2l4.6 3.9V5.7L7.2 9.6H4Z"/>
+          <path d="m15.5 9.5 5 5"/>
+          <path d="m20.5 9.5-5 5"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="pauseBtn" type="button" aria-label="Пауза" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6.5v11M15 6.5v11"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Игровой HUD -->
+    <header class="hud" id="hud" aria-label="Ход игры" hidden>
+      <div class="hud-chapter glass">
+        <span class="hud-kicker">Глава <span id="hudChapterNum">1</span> из 3</span>
+        <strong id="hudChapterName">Первый вечер</strong>
+      </div>
+      <div class="hud-meter glass">
+        <div class="meter-head">
+          <span class="meter-label">Звёзды созвездия</span>
+          <span class="meter-value"><b id="hudCount">0</b><span class="slash">/</span><span id="hudTarget">12</span></span>
+        </div>
+        <div class="meter-track" id="hudProgress" role="progressbar" aria-label="Собрано звёзд" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0">
+          <div class="meter-fill" id="hudFill"></div>
+        </div>
+      </div>
+      <div class="hud-combo" id="hudCombo" aria-hidden="true">
+        <span>серия</span><b id="hudComboMult">×2</b>
+      </div>
+    </header>
+
+    <!-- Подсказка в начале игры -->
+    <div class="control-tip" id="controlTip" aria-hidden="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a4 4 0 0 0-4 4v6.2l-1.2-1.2a1.7 1.7 0 0 0-2.5 2.3l4.1 4.6a6 6 0 0 0 4.4 1.9h1.4a5.8 5.8 0 0 0 5.8-5.8v-3.2a1.7 1.7 0 0 0-3.2-.7 1.7 1.7 0 0 0-3.1-.8 1.7 1.7 0 0 0-1.7-1.5V7.5a4 4 0 0 0-4-4Z"/></svg>
+      <span>Веди кораблик: мышь, палец или <kbd>←</kbd> <kbd>→</kbd></span>
+    </div>
+
+    <!-- Заставка -->
+    <section id="menu" class="overlay menu-overlay" aria-labelledby="gameTitle">
+      <div class="menu-content">
+        <p class="eyebrow menu-eyebrow"><span class="eyebrow-star" aria-hidden="true">✦</span> Маленькое свидание под звёздами</p>
+        <h1 class="title" id="gameTitle">
+          <span class="title-top">Тёплые</span>
+          <em class="title-bottom">огоньки</em>
+        </h1>
+        <p class="lead">Проведи бумажный кораблик по ночному озеру, собери звёзды и зажги сердце-созвездие. Это маленькое письмо, которое я хочу сказать тебе без слов.</p>
+
+        <form id="startForm" class="personalize" novalidate autocomplete="off">
+          <label class="field" for="nameInput">
+            <span>Для кого</span>
+            <input id="nameInput" name="name" type="text" maxlength="24" placeholder="Любимая" enterkeyhint="next" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field" for="senderInput">
+            <span>От кого</span>
+            <input id="senderInput" name="sender" type="text" maxlength="24" placeholder="Твоё имя" enterkeyhint="go" autocomplete="off" spellcheck="false">
+          </label>
+        </form>
+
+        <div class="menu-actions">
+          <button class="btn btn-primary" id="startBtn" type="submit" form="startForm">
+            <span>Начать свидание</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg>
+          </button>
+          <p class="meta">Пару минут · проиграть нельзя<br>только для тебя</p>
+        </div>
+
+        <div class="controls-hint" aria-label="Управление">
+          <span class="hint-item">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="5"/><path d="M12 7v3.5"/></svg>
+            мышь или палец
+          </span>
+          <span class="hint-item"><kbd>←</kbd><kbd>→</kbd> клавиши</span>
+        </div>
+      </div>
+      <p class="menu-foot"><span>Сделано с любовью</span><span class="foot-dot" aria-hidden="true">✦</span><span>сегодня над озером ясно</span></p>
+    </section>
+
+    <!-- Тост с названием главы -->
+    <div id="intro" class="chapter-intro" aria-live="polite">
+      <span class="intro-kicker" id="introKicker">Глава первая</span>
+      <strong class="intro-title" id="introTitle">Первый вечер</strong>
+      <span class="intro-goal" id="introGoal">Собери 12 звёзд</span>
+    </div>
+
+    <!-- Переход между главами -->
+    <section id="chapterOverlay" class="overlay modal-overlay" hidden aria-labelledby="chapterOverlayTitle">
+      <div class="modal-card chapter-card" role="dialog" aria-modal="true">
+        <p class="eyebrow" id="chapterKicker">Глава первая собрана</p>
+        <h2 id="chapterOverlayTitle">Созвездие стало ярче</h2>
+        <p class="chapter-quote" id="chapterQuote"></p>
+        <div class="constellation-progress">
+          <span class="cp-star" aria-hidden="true">✦</span>
+          <span id="chapterStarsLabel">5 из 16 звёзд созвездия зажглись</span>
+        </div>
+        <button class="btn btn-primary" id="nextChapterBtn" type="button">
+          <span>Продолжить путь</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Пауза -->
+    <section id="pauseOverlay" class="overlay modal-overlay" hidden aria-labelledby="pauseTitle">
+      <div class="modal-card pause-card" role="dialog" aria-modal="true">
+        <p class="eyebrow">Передышка</p>
+        <h2 id="pauseTitle">Огоньки ждут</h2>
+        <p class="modal-text">Кораблик никуда не уплывёт. Выдохни и продолжим, когда захочешь.</p>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="resumeBtn" type="button"><span>Продолжить</span></button>
+          <button class="btn btn-ghost" id="restartBtn" type="button">Начать заново</button>
+          <button class="btn btn-ghost" id="menuBtn" type="button">В меню</button>
+        </div>
+        <button class="text-btn" id="pauseSoundBtn" type="button">Звук: вкл</button>
+      </div>
+    </section>
+
+    <!-- Финальное письмо -->
+    <section id="finalOverlay" class="overlay final-overlay" hidden aria-labelledby="letterTitle">
+      <article class="letter" role="dialog" aria-modal="true">
+        <p class="letter-kicker">Созвездие собрано</p>
+        <h2 class="letter-title" id="letterTitle">Для тебя, любимая</h2>
+        <p class="letter-greeting" id="letterGreeting">Любимая,</p>
+        <p class="letter-text">Ты собрала все звёзды этого неба — и зажгла сердце, которое я рисовал для тебя.</p>
+        <p class="letter-text">Среди тысяч огней я всегда узнаю твой — самый тёплый. Даже в самую тихую ночь ты зажигаешь целое небо. А моё сердце давно нарисовано вон там, между звёзд. Оно твоё.</p>
+        <p class="letter-text">Спасибо, что ты есть. Я люблю тебя — не только под звёздами, но и в каждом обычном дне.</p>
+        <div class="letter-signature">
+          <span id="letterSign">Твой</span>
+          <span class="letter-seal" aria-hidden="true">♥</span>
+        </div>
+        <div class="letter-stats" aria-label="Твои результаты">
+          <div><span class="stat-val" id="statStars">48</span><span class="stat-label">звёзд собрано</span></div>
+          <div><span class="stat-val" id="statCombo">×3</span><span class="stat-label">лучшая серия</span></div>
+          <div><span class="stat-val" id="statTime">02:00</span><span class="stat-label">под звёздами</span></div>
+        </div>
+        <div class="letter-actions">
+          <button class="btn btn-plum" id="againBtn" type="button"><span>Пройти ещё раз</span></button>
+          <button class="btn btn-outline" id="shareBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4M5.5 12.5v5.8a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7v-5.8"/></svg>
+            <span id="shareLabel">Поделиться письмом</span>
+          </button>
+        </div>
+        <button class="text-btn letter-sky-btn" id="skyBtn" type="button">Оставить небо открытым →</button>
+      </article>
+    </section>
+
+    <button class="floating-btn" id="openLetterBtn" type="button" hidden>
+      <span aria-hidden="true">✦</span>
+      <span>Открыть письмо</span>
+    </button>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="sr-only" id="liveStatus" aria-live="polite"></div>
+  </main>
+
+  <noscript>
+    <p style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#080a22;color:#fff3e3;font-family:sans-serif;text-align:center;z-index:99">
+      Для этого маленького свидания нужен включённый JavaScript.
+    </p>
+  </noscript>
+  <script src="game.js" defer></script>
+</body>
+</html>
